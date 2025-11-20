@@ -1,0 +1,661 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>边界约束浏览器测试</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+        background-color: #f5f5f5;
+      }
+      .container {
+        max-width: 1200px;
+        margin: 0 auto;
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+      }
+      .test-section {
+        margin-bottom: 30px;
+        padding: 20px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+      }
+      .test-section h3 {
+        margin-top: 0;
+        color: #333;
+        border-bottom: 2px solid #007bff;
+        padding-bottom: 10px;
+      }
+      .test-result {
+        margin: 10px 0;
+        padding: 10px;
+        border-radius: 4px;
+        font-family: monospace;
+      }
+      .success {
+        background-color: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+      }
+      .warning {
+        background-color: #fff3cd;
+        color: #856404;
+        border: 1px solid #ffeaa7;
+      }
+      .error {
+        background-color: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+      }
+      .info {
+        background-color: #d1ecf1;
+        color: #0c5460;
+        border: 1px solid #bee5eb;
+      }
+      button {
+        background-color: #007bff;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        border-radius: 4px;
+        cursor: pointer;
+        margin: 5px;
+      }
+      button:hover {
+        background-color: #0056b3;
+      }
+      .test-canvas {
+        border: 2px solid #333;
+        margin: 10px 0;
+      }
+      .coordinates {
+        font-family: monospace;
+        background: #f8f9fa;
+        padding: 10px;
+        border-radius: 4px;
+        margin: 10px 0;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>🔍 边界约束功能浏览器测试</h1>
+      <p>这个页面用于在真实浏览器环境中测试坐标转换精度和边界约束功能。</p>
+
+      <div class="test-section">
+        <h3>📊 坐标转换精度测试</h3>
+        <button onclick="testCoordinateTransform()">运行坐标转换测试</button>
+        <div id="coordinate-results"></div>
+      </div>
+
+      <div class="test-section">
+        <h3>🎯 边界约束功能测试</h3>
+        <button onclick="testBoundaryConstraint()">运行边界约束测试</button>
+        <div id="boundary-results"></div>
+      </div>
+
+      <div class="test-section">
+        <h3>⚡ 性能基准测试</h3>
+        <button onclick="testPerformance()">运行性能测试</button>
+        <div id="performance-results"></div>
+      </div>
+
+      <div class="test-section">
+        <h3>🔄 缩放级别测试</h3>
+        <button onclick="testZoomLevels()">运行缩放测试</button>
+        <div id="zoom-results"></div>
+      </div>
+
+      <div class="test-section">
+        <h3>🎮 交互式测试</h3>
+        <p>点击下面的画布来测试实时坐标转换和边界约束：</p>
+        <canvas id="test-canvas" class="test-canvas" width="800" height="600"></canvas>
+        <div class="coordinates" id="coordinates-display"> 点击画布查看坐标信息... </div>
+        <button onclick="clearCanvas()">清除画布</button>
+        <button onclick="toggleBoundaryConstraint()">切换边界约束</button>
+      </div>
+
+      <div class="test-section">
+        <h3>📋 测试总结</h3>
+        <div id="summary-results"></div>
+        <button onclick="runAllTests()">运行所有测试</button>
+      </div>
+    </div>
+
+    <script>
+      // 模拟图像和画布尺寸
+      const IMAGE_WIDTH = 2048
+      const IMAGE_HEIGHT = 1536
+      const CANVAS_WIDTH = 800
+      const CANVAS_HEIGHT = 600
+      const MARKER_RADIUS = 10
+
+      let boundaryConstraintEnabled = true
+      let testResults = {
+        coordinate: null,
+        boundary: null,
+        performance: null,
+        zoom: null,
+      }
+
+      // 坐标转换函数
+      function fabricToImage(fabricPoint) {
+        return {
+          x: (fabricPoint.x / CANVAS_WIDTH) * IMAGE_WIDTH,
+          y: (fabricPoint.y / CANVAS_HEIGHT) * IMAGE_HEIGHT,
+        }
+      }
+
+      function imageToFabric(imagePoint) {
+        return {
+          x: (imagePoint.x / IMAGE_WIDTH) * CANVAS_WIDTH,
+          y: (imagePoint.y / IMAGE_HEIGHT) * CANVAS_HEIGHT,
+        }
+      }
+
+      // 边界约束函数
+      function constrainToBounds(coords, radius = MARKER_RADIUS) {
+        return {
+          x: Math.max(radius, Math.min(IMAGE_WIDTH - radius, coords.x)),
+          y: Math.max(radius, Math.min(IMAGE_HEIGHT - radius, coords.y)),
+        }
+      }
+
+      // 显示结果的辅助函数
+      function displayResult(containerId, message, type = 'info') {
+        const container = document.getElementById(containerId)
+        const div = document.createElement('div')
+        div.className = `test-result ${type}`
+        div.innerHTML = message
+        container.appendChild(div)
+      }
+
+      function clearResults(containerId) {
+        document.getElementById(containerId).innerHTML = ''
+      }
+
+      // 坐标转换精度测试
+      function testCoordinateTransform() {
+        clearResults('coordinate-results')
+
+        const testPoints = [
+          { x: 100, y: 100 },
+          { x: 400, y: 300 },
+          { x: 700, y: 500 },
+          { x: 123.456, y: 789.123 },
+          { x: 0, y: 0 },
+          { x: 799.9, y: 599.9 },
+        ]
+
+        let maxError = 0
+        let totalError = 0
+        let passCount = 0
+
+        displayResult('coordinate-results', '<strong>坐标转换精度测试结果：</strong>', 'info')
+
+        testPoints.forEach((originalPoint, index) => {
+          const imagePoint = fabricToImage(originalPoint)
+          const backToFabric = imageToFabric(imagePoint)
+
+          const errorX = Math.abs(originalPoint.x - backToFabric.x)
+          const errorY = Math.abs(originalPoint.y - backToFabric.y)
+          const euclideanError = Math.sqrt(errorX * errorX + errorY * errorY)
+
+          maxError = Math.max(maxError, euclideanError)
+          totalError += euclideanError
+
+          const isPassed = euclideanError < 0.1
+          if (isPassed) passCount++
+
+          const resultType = isPassed ? 'success' : euclideanError < 1 ? 'warning' : 'error'
+          const status = isPassed ? '✓ 通过' : euclideanError < 1 ? '⚠ 可接受' : '✗ 失败'
+
+          displayResult(
+            'coordinate-results',
+            `测试点 ${index + 1}: (${originalPoint.x}, ${originalPoint.y}) → ` +
+              `(${imagePoint.x.toFixed(3)}, ${imagePoint.y.toFixed(3)}) → ` +
+              `(${backToFabric.x.toFixed(3)}, ${backToFabric.y.toFixed(3)}) ` +
+              `误差: ${euclideanError.toFixed(6)} ${status}`,
+            resultType
+          )
+        })
+
+        const avgError = totalError / testPoints.length
+        const overallType =
+          passCount === testPoints.length
+            ? 'success'
+            : passCount > testPoints.length / 2
+              ? 'warning'
+              : 'error'
+
+        displayResult(
+          'coordinate-results',
+          `<strong>总结:</strong> 通过率: ${passCount}/${testPoints.length} ` +
+            `平均误差: ${avgError.toFixed(6)} 最大误差: ${maxError.toFixed(6)}`,
+          overallType
+        )
+
+        testResults.coordinate = {
+          passed: passCount === testPoints.length,
+          passRate: passCount / testPoints.length,
+          avgError: avgError,
+          maxError: maxError,
+        }
+      }
+
+      // 边界约束功能测试
+      function testBoundaryConstraint() {
+        clearResults('boundary-results')
+
+        const testCases = [
+          { input: { x: -10, y: 100 }, reason: '左边界外', shouldConstrain: true },
+          { input: { x: 2060, y: 100 }, reason: '右边界外', shouldConstrain: true },
+          { input: { x: 100, y: -10 }, reason: '上边界外', shouldConstrain: true },
+          { input: { x: 100, y: 1550 }, reason: '下边界外', shouldConstrain: true },
+          { input: { x: 512, y: 384 }, reason: '边界内', shouldConstrain: false },
+          { input: { x: 15, y: 15 }, reason: '边界内（接近边缘）', shouldConstrain: false },
+          { input: { x: 0, y: 0 }, reason: '左上角', shouldConstrain: true },
+          { input: { x: IMAGE_WIDTH, y: IMAGE_HEIGHT }, reason: '右下角', shouldConstrain: true },
+        ]
+
+        displayResult('boundary-results', '<strong>边界约束功能测试结果：</strong>', 'info')
+
+        let passCount = 0
+
+        testCases.forEach((testCase, index) => {
+          const constrained = constrainToBounds(testCase.input, MARKER_RADIUS)
+          const wasConstrained =
+            constrained.x !== testCase.input.x || constrained.y !== testCase.input.y
+
+          // 验证约束后的坐标是否在有效范围内
+          const inBounds =
+            constrained.x >= MARKER_RADIUS &&
+            constrained.x <= IMAGE_WIDTH - MARKER_RADIUS &&
+            constrained.y >= MARKER_RADIUS &&
+            constrained.y <= IMAGE_HEIGHT - MARKER_RADIUS
+
+          const expectedBehavior = testCase.shouldConstrain ? wasConstrained : !wasConstrained
+          const isPassed = expectedBehavior && inBounds
+
+          if (isPassed) passCount++
+
+          const resultType = isPassed ? 'success' : 'error'
+          const status = isPassed ? '✓ 通过' : '✗ 失败'
+
+          displayResult(
+            'boundary-results',
+            `测试 ${index + 1} (${testCase.reason}): ` +
+              `(${testCase.input.x}, ${testCase.input.y}) → (${constrained.x}, ${constrained.y}) ` +
+              `约束: ${wasConstrained ? '是' : '否'} 有效: ${inBounds ? '是' : '否'} ${status}`,
+            resultType
+          )
+        })
+
+        const overallType = passCount === testCases.length ? 'success' : 'error'
+        displayResult(
+          'boundary-results',
+          `<strong>总结:</strong> 通过率: ${passCount}/${testCases.length}`,
+          overallType
+        )
+
+        testResults.boundary = {
+          passed: passCount === testCases.length,
+          passRate: passCount / testCases.length,
+        }
+      }
+
+      // 性能基准测试
+      function testPerformance() {
+        clearResults('performance-results')
+
+        const iterations = 10000
+        displayResult(
+          'performance-results',
+          `<strong>执行 ${iterations} 次坐标转换...</strong>`,
+          'info'
+        )
+
+        const startTime = performance.now()
+        let maxError = 0
+
+        for (let i = 0; i < iterations; i++) {
+          const point = {
+            x: Math.random() * CANVAS_WIDTH,
+            y: Math.random() * CANVAS_HEIGHT,
+          }
+
+          const imagePoint = fabricToImage(point)
+          const backToFabric = imageToFabric(imagePoint)
+
+          const error = Math.sqrt(
+            Math.pow(point.x - backToFabric.x, 2) + Math.pow(point.y - backToFabric.y, 2)
+          )
+
+          maxError = Math.max(maxError, error)
+        }
+
+        const endTime = performance.now()
+        const duration = endTime - startTime
+        const operationsPerSecond = (iterations * 2) / (duration / 1000)
+
+        const performanceGrade =
+          operationsPerSecond > 100000
+            ? 'success'
+            : operationsPerSecond > 50000
+              ? 'warning'
+              : 'error'
+        const gradeText =
+          operationsPerSecond > 100000 ? '优秀' : operationsPerSecond > 50000 ? '良好' : '需优化'
+
+        displayResult(
+          'performance-results',
+          `总时间: ${duration.toFixed(2)} ms | ` +
+            `每秒操作数: ${operationsPerSecond.toFixed(0)} | ` +
+            `最大误差: ${maxError.toFixed(6)} | ` +
+            `性能评级: ${gradeText}`,
+          performanceGrade
+        )
+
+        testResults.performance = {
+          passed: operationsPerSecond > 50000,
+          duration: duration,
+          operationsPerSecond: operationsPerSecond,
+          maxError: maxError,
+        }
+      }
+
+      // 缩放级别测试
+      function testZoomLevels() {
+        clearResults('zoom-results')
+
+        const zoomLevels = [0.25, 0.5, 1.0, 2.0, 4.0, 8.0]
+        const testPoint = { x: 400, y: 300 }
+
+        displayResult('zoom-results', '<strong>缩放级别测试结果：</strong>', 'info')
+
+        let passCount = 0
+
+        zoomLevels.forEach((zoom) => {
+          // 模拟缩放影响的坐标转换
+          const scaledImageWidth = IMAGE_WIDTH * zoom
+          const scaledImageHeight = IMAGE_HEIGHT * zoom
+
+          function fabricToImageWithZoom(fabricPoint) {
+            return {
+              x: (fabricPoint.x / CANVAS_WIDTH) * scaledImageWidth,
+              y: (fabricPoint.y / CANVAS_HEIGHT) * scaledImageHeight,
+            }
+          }
+
+          function imageToFabricWithZoom(imagePoint) {
+            return {
+              x: (imagePoint.x / scaledImageWidth) * CANVAS_WIDTH,
+              y: (imagePoint.y / scaledImageHeight) * CANVAS_HEIGHT,
+            }
+          }
+
+          const imagePoint = fabricToImageWithZoom(testPoint)
+          const backToFabric = imageToFabricWithZoom(imagePoint)
+
+          const errorX = Math.abs(testPoint.x - backToFabric.x)
+          const errorY = Math.abs(testPoint.y - backToFabric.y)
+          const totalError = Math.sqrt(errorX * errorX + errorY * errorY)
+
+          const isPassed = totalError < 0.1
+          if (isPassed) passCount++
+
+          const resultType = isPassed ? 'success' : totalError < 1 ? 'warning' : 'error'
+          const status = isPassed ? '✓ 高精度' : totalError < 1 ? '○ 可接受' : '⚠ 精度下降'
+
+          displayResult(
+            'zoom-results',
+            `缩放 ${zoom}x: 误差 ${totalError.toFixed(6)} ${status}`,
+            resultType
+          )
+        })
+
+        const overallType =
+          passCount === zoomLevels.length
+            ? 'success'
+            : passCount > zoomLevels.length / 2
+              ? 'warning'
+              : 'error'
+        displayResult(
+          'zoom-results',
+          `<strong>总结:</strong> 通过率: ${passCount}/${zoomLevels.length}`,
+          overallType
+        )
+
+        testResults.zoom = {
+          passed: passCount === zoomLevels.length,
+          passRate: passCount / zoomLevels.length,
+        }
+      }
+
+      // 交互式画布测试
+      function setupCanvas() {
+        const canvas = document.getElementById('test-canvas')
+        const ctx = canvas.getContext('2d')
+
+        canvas.addEventListener('click', function (event) {
+          const rect = canvas.getBoundingClientRect()
+          const fabricX = event.clientX - rect.left
+          const fabricY = event.clientY - rect.top
+
+          const fabricPoint = { x: fabricX, y: fabricY }
+          const imagePoint = fabricToImage(fabricPoint)
+
+          let finalImagePoint = imagePoint
+          if (boundaryConstraintEnabled) {
+            finalImagePoint = constrainToBounds(imagePoint, MARKER_RADIUS)
+          }
+
+          const finalFabricPoint = imageToFabric(finalImagePoint)
+
+          // 绘制标记
+          ctx.fillStyle = boundaryConstraintEnabled ? '#007bff' : '#dc3545'
+          ctx.beginPath()
+          ctx.arc(finalFabricPoint.x, finalFabricPoint.y, 5, 0, 2 * Math.PI)
+          ctx.fill()
+
+          // 如果坐标被约束，绘制原始位置
+          if (
+            boundaryConstraintEnabled &&
+            (finalImagePoint.x !== imagePoint.x || finalImagePoint.y !== imagePoint.y)
+          ) {
+            ctx.fillStyle = '#ffc107'
+            ctx.beginPath()
+            ctx.arc(fabricX, fabricY, 3, 0, 2 * Math.PI)
+            ctx.fill()
+
+            // 绘制连接线
+            ctx.strokeStyle = '#6c757d'
+            ctx.setLineDash([5, 5])
+            ctx.beginPath()
+            ctx.moveTo(fabricX, fabricY)
+            ctx.lineTo(finalFabricPoint.x, finalFabricPoint.y)
+            ctx.stroke()
+            ctx.setLineDash([])
+          }
+
+          // 更新坐标显示
+          const coordsDisplay = document.getElementById('coordinates-display')
+          coordsDisplay.innerHTML = `
+                    <strong>点击坐标:</strong> Fabric(${fabricX.toFixed(1)}, ${fabricY.toFixed(1)}) → Image(${imagePoint.x.toFixed(1)}, ${imagePoint.y.toFixed(1)})<br>
+                    <strong>约束后:</strong> Image(${finalImagePoint.x.toFixed(1)}, ${finalImagePoint.y.toFixed(1)}) → Fabric(${finalFabricPoint.x.toFixed(1)}, ${finalFabricPoint.y.toFixed(1)})<br>
+                    <strong>边界约束:</strong> ${boundaryConstraintEnabled ? '启用' : '禁用'} | 
+                    <strong>是否约束:</strong> ${finalImagePoint.x !== imagePoint.x || finalImagePoint.y !== imagePoint.y ? '是' : '否'}
+                `
+        })
+
+        // 绘制边界线
+        function drawBoundaries() {
+          ctx.clearRect(0, 0, canvas.width, canvas.height)
+
+          // 绘制图像边界（转换到Fabric坐标）
+          const topLeft = imageToFabric({ x: MARKER_RADIUS, y: MARKER_RADIUS })
+          const bottomRight = imageToFabric({
+            x: IMAGE_WIDTH - MARKER_RADIUS,
+            y: IMAGE_HEIGHT - MARKER_RADIUS,
+          })
+
+          ctx.strokeStyle = '#28a745'
+          ctx.lineWidth = 2
+          ctx.strokeRect(topLeft.x, topLeft.y, bottomRight.x - topLeft.x, bottomRight.y - topLeft.y)
+
+          // 添加标签
+          ctx.fillStyle = '#28a745'
+          ctx.font = '12px Arial'
+          ctx.fillText('有效区域', topLeft.x + 5, topLeft.y + 15)
+        }
+
+        drawBoundaries()
+      }
+
+      function clearCanvas() {
+        const canvas = document.getElementById('test-canvas')
+        const ctx = canvas.getContext('2d')
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
+
+        // 重新绘制边界
+        const topLeft = imageToFabric({ x: MARKER_RADIUS, y: MARKER_RADIUS })
+        const bottomRight = imageToFabric({
+          x: IMAGE_WIDTH - MARKER_RADIUS,
+          y: IMAGE_HEIGHT - MARKER_RADIUS,
+        })
+
+        ctx.strokeStyle = '#28a745'
+        ctx.lineWidth = 2
+        ctx.strokeRect(topLeft.x, topLeft.y, bottomRight.x - topLeft.x, bottomRight.y - topLeft.y)
+
+        ctx.fillStyle = '#28a745'
+        ctx.font = '12px Arial'
+        ctx.fillText('有效区域', topLeft.x + 5, topLeft.y + 15)
+
+        document.getElementById('coordinates-display').innerHTML = '点击画布查看坐标信息...'
+      }
+
+      function toggleBoundaryConstraint() {
+        boundaryConstraintEnabled = !boundaryConstraintEnabled
+        const button = event.target
+        button.textContent = boundaryConstraintEnabled ? '切换边界约束' : '启用边界约束'
+        button.style.backgroundColor = boundaryConstraintEnabled ? '#007bff' : '#dc3545'
+      }
+
+      // 运行所有测试
+      function runAllTests() {
+        clearResults('summary-results')
+        displayResult('summary-results', '<strong>正在运行所有测试...</strong>', 'info')
+
+        setTimeout(() => {
+          testCoordinateTransform()
+          setTimeout(() => {
+            testBoundaryConstraint()
+            setTimeout(() => {
+              testPerformance()
+              setTimeout(() => {
+                testZoomLevels()
+                setTimeout(() => {
+                  generateSummary()
+                }, 100)
+              }, 100)
+            }, 100)
+          }, 100)
+        }, 100)
+      }
+
+      function generateSummary() {
+        clearResults('summary-results')
+
+        const allPassed = Object.values(testResults).every((result) => result && result.passed)
+        const passedCount = Object.values(testResults).filter(
+          (result) => result && result.passed
+        ).length
+        const totalTests = Object.keys(testResults).length
+
+        displayResult('summary-results', '<strong>📊 测试总结报告</strong>', 'info')
+
+        if (testResults.coordinate) {
+          const type = testResults.coordinate.passed ? 'success' : 'warning'
+          displayResult(
+            'summary-results',
+            `坐标转换精度: ${testResults.coordinate.passed ? '✓ 通过' : '⚠ 部分通过'} ` +
+              `(通过率: ${(testResults.coordinate.passRate * 100).toFixed(1)}%, ` +
+              `平均误差: ${testResults.coordinate.avgError.toFixed(6)})`,
+            type
+          )
+        }
+
+        if (testResults.boundary) {
+          const type = testResults.boundary.passed ? 'success' : 'error'
+          displayResult(
+            'summary-results',
+            `边界约束功能: ${testResults.boundary.passed ? '✓ 通过' : '✗ 失败'} ` +
+              `(通过率: ${(testResults.boundary.passRate * 100).toFixed(1)}%)`,
+            type
+          )
+        }
+
+        if (testResults.performance) {
+          const type = testResults.performance.passed ? 'success' : 'warning'
+          displayResult(
+            'summary-results',
+            `性能表现: ${testResults.performance.passed ? '✓ 优秀' : '⚠ 需优化'} ` +
+              `(${testResults.performance.operationsPerSecond.toFixed(0)} ops/sec)`,
+            type
+          )
+        }
+
+        if (testResults.zoom) {
+          const type = testResults.zoom.passed ? 'success' : 'warning'
+          displayResult(
+            'summary-results',
+            `缩放兼容性: ${testResults.zoom.passed ? '✓ 完全兼容' : '⚠ 部分兼容'} ` +
+              `(通过率: ${(testResults.zoom.passRate * 100).toFixed(1)}%)`,
+            type
+          )
+        }
+
+        const overallType = allPassed
+          ? 'success'
+          : passedCount > totalTests / 2
+            ? 'warning'
+            : 'error'
+        const overallStatus = allPassed
+          ? '✅ 全部通过'
+          : passedCount > totalTests / 2
+            ? '⚠️ 大部分通过'
+            : '❌ 存在问题'
+
+        displayResult(
+          'summary-results',
+          `<strong>整体评估: ${overallStatus} (${passedCount}/${totalTests})</strong>`,
+          overallType
+        )
+
+        // 提供建议
+        if (!allPassed) {
+          displayResult(
+            'summary-results',
+            '<strong>🔧 建议修复步骤:</strong><br>' +
+              (!testResults.coordinate?.passed ? '• 检查坐标转换算法的数值精度<br>' : '') +
+              (!testResults.boundary?.passed ? '• 验证边界约束逻辑和事件处理时机<br>' : '') +
+              (!testResults.performance?.passed ? '• 优化转换算法或实现缓存机制<br>' : '') +
+              (!testResults.zoom?.passed ? '• 检查不同缩放级别下的坐标计算<br>' : ''),
+            'info'
+          )
+        }
+      }
+
+      // 页面加载完成后初始化
+      document.addEventListener('DOMContentLoaded', function () {
+        setupCanvas()
+        displayResult('summary-results', '点击"运行所有测试"开始验证功能...', 'info')
+      })
+    </script>
+  </body>
+</html>

@@ -1,0 +1,303 @@
+// 全局样式文件
+
+// 导入变量
+@use './variables.scss' as vars;
+
+// 基础样式重置
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  font-family: vars.$font-family;
+  font-size: vars.$font-size-base;
+  line-height: vars.$line-height-base;
+  color: var(--el-text-color-primary);
+  background-color: var(--el-bg-color);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#app {
+  height: 100vh;
+  width: 100vw;
+  overflow: hidden;
+}
+
+// 工具类
+.text-center {
+  text-align: center;
+}
+
+.text-left {
+  text-align: left;
+}
+
+.text-right {
+  text-align: right;
+}
+
+.flex {
+  display: flex;
+}
+
+.flex-1 {
+  flex: 1;
+}
+
+.flex-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.flex-column {
+  display: flex;
+  flex-direction: column;
+}
+
+.relative {
+  position: relative;
+}
+
+.absolute {
+  position: absolute;
+}
+
+.fixed {
+  position: fixed;
+}
+
+.w-full {
+  width: 100%;
+}
+
+.h-full {
+  height: 100%;
+}
+
+.overflow-hidden {
+  overflow: hidden;
+}
+
+.overflow-auto {
+  overflow: auto;
+}
+
+// 间距工具类
+@for $i from 0 through 20 {
+  .m-#{$i} {
+    margin: #{$i * 4}px;
+  }
+  .mt-#{$i} {
+    margin-top: #{$i * 4}px;
+  }
+  .mb-#{$i} {
+    margin-bottom: #{$i * 4}px;
+  }
+  .ml-#{$i} {
+    margin-left: #{$i * 4}px;
+  }
+  .mr-#{$i} {
+    margin-right: #{$i * 4}px;
+  }
+  .mx-#{$i} {
+    margin-left: #{$i * 4}px;
+    margin-right: #{$i * 4}px;
+  }
+  .my-#{$i} {
+    margin-top: #{$i * 4}px;
+    margin-bottom: #{$i * 4}px;
+  }
+
+  .p-#{$i} {
+    padding: #{$i * 4}px;
+  }
+  .pt-#{$i} {
+    padding-top: #{$i * 4}px;
+  }
+  .pb-#{$i} {
+    padding-bottom: #{$i * 4}px;
+  }
+  .pl-#{$i} {
+    padding-left: #{$i * 4}px;
+  }
+  .pr-#{$i} {
+    padding-right: #{$i * 4}px;
+  }
+  .px-#{$i} {
+    padding-left: #{$i * 4}px;
+    padding-right: #{$i * 4}px;
+  }
+  .py-#{$i} {
+    padding-top: #{$i * 4}px;
+    padding-bottom: #{$i * 4}px;
+  }
+}
+
+// 动画效果
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.3s;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+.slide-up-enter-active,
+.slide-up-leave-active {
+  transition: transform 0.3s;
+}
+
+.slide-up-enter-from {
+  transform: translateY(100%);
+}
+
+.slide-up-leave-to {
+  transform: translateY(-100%);
+}
+
+// 滚动条样式
+.scrollbar {
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: var(--el-border-color-lighter);
+    border-radius: 4px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: var(--el-border-color);
+    border-radius: 4px;
+
+    &:hover {
+      background: var(--el-border-color-dark);
+    }
+  }
+}
+
+// 组件样式
+.page-container {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--el-bg-color);
+  overflow: hidden;
+}
+
+.page-header {
+  padding: vars.$spacing-md;
+  border-bottom: 1px solid var(--el-border-color);
+  background-color: var(--el-bg-color-overlay);
+
+  .page-title {
+    font-size: vars.$font-size-xl;
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+    margin: 0;
+  }
+}
+
+.page-content {
+  flex: 1;
+  padding: vars.$spacing-md;
+  overflow: auto;
+}
+
+.card {
+  background-color: var(--el-bg-color-overlay);
+  border: 1px solid var(--el-border-color);
+  border-radius: vars.$border-radius-base;
+  padding: vars.$spacing-md;
+  margin-bottom: $spacing-md;
+  box-shadow: var(--el-box-shadow-light);
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: vars.$spacing-sm;
+
+    .card-title {
+      font-size: vars.$font-size-lg;
+      font-weight: 600;
+      color: var(--el-text-color-primary);
+      margin: 0;
+    }
+  }
+
+  .card-content {
+    color: var(--el-text-color-regular);
+  }
+}
+
+// 加载状态
+.loading-overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(255, 255, 255, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+
+  .dark & {
+    background-color: rgba(0, 0, 0, 0.9);
+  }
+}
+
+// 错误状态
+.error-state {
+  text-align: center;
+  padding: vars.$spacing-xl;
+  color: var(--el-color-danger);
+
+  .error-icon {
+    font-size: 48px;
+    margin-bottom: $spacing-md;
+  }
+
+  .error-message {
+    font-size: vars.$font-size-lg;
+    margin-bottom: $spacing-md;
+  }
+
+  .error-description {
+    color: var(--el-text-color-regular);
+    margin-bottom: vars.$spacing-lg;
+  }
+}
+
+// 空状态
+.empty-state {
+  text-align: center;
+  padding: vars.$spacing-xl;
+  color: var(--el-text-color-secondary);
+
+  .empty-icon {
+    font-size: 64px;
+    margin-bottom: $spacing-md;
+    opacity: 0.5;
+  }
+
+  .empty-message {
+    font-size: vars.$font-size-lg;
+    margin-bottom: $spacing-md;
+  }
+
+  .empty-description {
+    margin-bottom: vars.$spacing-lg;
+  }
+}

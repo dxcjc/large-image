@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="大图在线渲染与标记系统 - 支持高分辨率图像的分片加载、缩放和标记功能"
+    />
+    <meta name="keywords" content="大图查看器,图像标记,Vue3,OpenSeadragon,分片渲染" />
+    <meta name="author" content="Large Image Viewer Team" />
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+
+    <!-- Apple Touch Icon -->
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- PWA 相关 -->
+    <meta name="theme-color" content="#409eff" />
+    <link rel="manifest" href="/manifest.json" />
+
+    <!-- 预连接到外部资源 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+
+    <!-- 防止页面缩放 -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    />
+
+    <title>大图在线查看器 - Vue3版本</title>
+
+    <!-- 内联关键CSS，提升首屏性能 -->
+    <style>
+      /* 页面加载动画 */
+      #loading {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        color: white;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      }
+
+      .spinner {
+        width: 50px;
+        height: 50px;
+        border: 4px solid rgba(255, 255, 255, 0.3);
+        border-top: 4px solid white;
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-bottom: 20px;
+      }
+
+      @keyframes spin {
+        0% {
+          transform: rotate(0deg);
+        }
+        100% {
+          transform: rotate(360deg);
+        }
+      }
+
+      .loading-text {
+        font-size: 18px;
+        margin-bottom: 10px;
+      }
+
+      .loading-tips {
+        font-size: 14px;
+        opacity: 0.8;
+      }
+
+      /* 隐藏加载动画 */
+      .loaded #loading {
+        opacity: 0;
+        visibility: hidden;
+        transition:
+          opacity 0.5s,
+          visibility 0.5s;
+      }
+
+      /* 初始化样式 */
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        height: 100%;
+        font-family:
+          -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+          'Noto Sans', sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
+          'Noto Color Emoji';
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      #app {
+        height: 100%;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 页面加载动画 -->
+    <div id="loading">
+      <div class="spinner"></div>
+      <div class="loading-text">正在加载大图查看器...</div>
+      <div class="loading-tips">请稍候，系统正在初始化</div>
+    </div>
+
+    <!-- Vue 应用挂载点 -->
+    <div id="app"></div>
+
+    <!-- 加载 Vue 应用 -->
+    <script type="module" src="/src/main.ts"></script>
+
+    <!-- 页面加载完成后隐藏loading动画 -->
+    <script>
+      window.addEventListener('load', function () {
+        // 确保Vue应用已经挂载
+        setTimeout(function () {
+          document.body.classList.add('loaded')
+          // 延迟移除loading元素，等待动画完成
+          setTimeout(function () {
+            const loadingEl = document.getElementById('loading')
+            if (loadingEl) {
+              loadingEl.remove()
+            }
+          }, 500)
+        }, 100)
+      })
+
+      // 监听Vue应用挂载完成
+      window.addEventListener('vue-app-mounted', function () {
+        document.body.classList.add('loaded')
+      })
+
+      // 错误处理
+      window.addEventListener('error', function (e) {
+        console.error('页面加载错误:', e.error)
+      })
+
+      // 未捕获的Promise错误
+      window.addEventListener('unhandledrejection', function (e) {
+        console.error('未处理的Promise错误:', e.reason)
+      })
+    </script>
+
+    <!-- 浏览器兼容性检查 -->
+    <script>
+      // 检查浏览器是否支持ES6+
+      if (!window.Promise || !window.fetch || !Object.assign) {
+        alert(
+          '您的浏览器版本过低，请使用Chrome 60+、Firefox 55+、Safari 11+或Edge 79+等现代浏览器访问。'
+        )
+      }
+    </script>
+
+    <!-- 开发环境提示 -->
+    <script>
+      if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+        console.log(
+          '%c🚀 大图查看器开发模式',
+          'color: #409eff; font-size: 16px; font-weight: bold;'
+        )
+        console.log('项目信息：Vue 3 + TypeScript + Vite')
+        console.log('访问地址：http://localhost:3000')
+      }
+    </script>
+  </body>
+</html>
